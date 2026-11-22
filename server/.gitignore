@@ -1,0 +1,12 @@
+# Dependencies
+node_modules/
+
+# Environment
+.env
+
+# Prisma
+prisma/migrations/
+
+# OS
+.DS_Store
+Thumbs.db

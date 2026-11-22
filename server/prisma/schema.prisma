@@ -1,0 +1,41 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+/// Registered users. The server stores only the bcrypt-hashed auth token
+/// and the client-generated salt — never the master password or encryption key.
+model User {
+  id         String      @id @default(uuid()) @db.Uuid
+  email      String      @unique
+  googleSub  String?     @unique @map("google_sub")
+  authHash   String      @map("auth_hash")
+  cryptoSalt String      @map("crypto_salt")
+  createdAt  DateTime    @default(now()) @map("created_at")
+  vaultItems VaultItem[]
+
+  @@map("users")
+}
+
+/// Encrypted credential entries. The ciphertext and IV are opaque blobs —
+/// the server has no way to decrypt them (zero-knowledge).
+model VaultItem {
+  id            String   @id @default(uuid()) @db.Uuid
+  userId        String   @map("user_id") @db.Uuid
+  websiteDomain String?  @map("website_domain")
+  ciphertext    String   @db.Text
+  iv            String
+  updatedAt     DateTime @default(now()) @updatedAt @map("updated_at")
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([websiteDomain])
+  @@map("vault_items")
+}
