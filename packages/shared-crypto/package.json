@@ -1,0 +1,16 @@
+{
+  "name": "@passbox/shared-crypto",
+  "version": "1.0.0",
+  "description": "Isomorphic Web Crypto primitives for PassBox (PBKDF2, AES-256-GCM, HMAC, TOTP RFC 6238, Domain Matching)",
+  "main": "index.js",
+  "type": "commonjs",
+  "keywords": [
+    "zero-knowledge",
+    "crypto",
+    "pbkdf2",
+    "aes-gcm",
+    "totp"
+  ],
+  "author": "",
+  "license": "MIT"
+}

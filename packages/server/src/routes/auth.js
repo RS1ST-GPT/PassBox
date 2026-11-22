@@ -1,3 +1,4 @@
+const crypto = require('crypto');
 const express = require('express');
 const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
@@ -156,7 +157,13 @@ router.post(
       await new Promise((resolve) => setTimeout(resolve, 200));
 
       if (!user) {
-        return res.status(404).json({ error: 'Account not found.' });
+        // Return a deterministic pseudo-salt for non-existent emails to prevent email enumeration.
+        // An attacker gets a valid-looking 64-char hex salt, performs client derivation, and receives
+        // 401 "Invalid email or password" on login, revealing no difference.
+        const hmac = crypto.createHmac('sha256', process.env.JWT_SECRET || 'passbox-salt-key');
+        hmac.update(email.toLowerCase());
+        const fakeSalt = hmac.digest('hex');
+        return res.status(200).json({ cryptoSalt: fakeSalt });
       }
 
       return res.status(200).json({ cryptoSalt: user.cryptoSalt });

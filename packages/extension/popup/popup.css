@@ -982,3 +982,182 @@ input[type="range"]::-webkit-slider-thumb:hover {
   font-size: 12px;
   animation: fadeIn 0.2s var(--ease);
 }
+
+/* ── Category Filter Tabs ───────────────────────────────────────── */
+
+.category-tabs {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 12px;
+  overflow-x: auto;
+  padding-bottom: 2px;
+}
+
+.cat-tab {
+  padding: 6px 14px;
+  background: var(--bg-glass);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-full);
+  color: var(--text-secondary);
+  font-size: 11px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all var(--duration) var(--ease);
+  white-space: nowrap;
+}
+
+.cat-tab:hover {
+  background: var(--bg-glass-hover);
+  color: var(--text-primary);
+}
+
+.cat-tab.active {
+  background: var(--accent-gradient);
+  border-color: transparent;
+  color: #fff;
+  font-weight: 600;
+}
+
+/* ── TOTP Badge in Vault Item ────────────────────────────────────── */
+
+.totp-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 5px;
+  padding: 3px 8px;
+  background: rgba(102, 126, 234, 0.15);
+  border: 1px solid rgba(102, 126, 234, 0.3);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: background-color var(--duration) var(--ease);
+}
+
+.totp-badge:hover {
+  background: rgba(102, 126, 234, 0.25);
+}
+
+.totp-code {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px;
+  font-weight: 600;
+  color: #9bb1ff;
+  letter-spacing: 1px;
+}
+
+.totp-timer {
+  font-size: 10px;
+  font-weight: 600;
+  color: #a0aec0;
+  background: rgba(0, 0, 0, 0.2);
+  padding: 1px 4px;
+  border-radius: 3px;
+}
+
+/* ── Standalone Generator Screen ────────────────────────────────── */
+
+.generator-result-wrapper {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px 14px;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  margin-bottom: 14px;
+}
+
+.generator-output {
+  font-size: 14px;
+  font-weight: 600;
+  color: #f7fafc;
+  word-break: break-all;
+  user-select: all;
+}
+
+.mode-toggle-group {
+  display: flex;
+  background: var(--bg-secondary);
+  border-radius: var(--radius-sm);
+  padding: 3px;
+  margin-bottom: 14px;
+}
+
+.mode-tab {
+  flex: 1;
+  padding: 6px 12px;
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 500;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: all var(--duration) var(--ease);
+}
+
+.mode-tab.active {
+  background: var(--accent-gradient);
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.settings-section-title {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-top: 10px;
+  margin-bottom: 4px;
+}
+
+/* ── In-Popup Import & Drop Zone ────────────────────────────────── */
+
+.import-drop-zone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border: 2px dashed rgba(102, 126, 234, 0.45);
+  border-radius: var(--radius-md);
+  padding: 22px 14px;
+  background: rgba(102, 126, 234, 0.05);
+  cursor: pointer;
+  text-align: center;
+  transition: all var(--duration) var(--ease);
+  user-select: none;
+}
+
+.import-drop-zone:hover {
+  background: rgba(102, 126, 234, 0.1);
+  border-color: rgba(102, 126, 234, 0.85);
+  transform: translateY(-1px);
+}
+
+.import-drop-zone.dragover {
+  background: rgba(102, 126, 234, 0.22);
+  border-color: #667eea;
+  box-shadow: 0 0 16px rgba(102, 126, 234, 0.35);
+  transform: scale(1.02);
+}
+
+.drop-zone-icon {
+  margin-bottom: 8px;
+  pointer-events: none;
+}
+
+.drop-zone-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: #f7fafc;
+  margin-bottom: 2px;
+  pointer-events: none;
+}
+
+.drop-zone-sub {
+  font-size: 11px;
+  color: var(--text-secondary);
+  pointer-events: none;
+}

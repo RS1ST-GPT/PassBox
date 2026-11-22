@@ -1,0 +1,9 @@
+{
+  "name": "@passbox/extension",
+  "version": "1.0.0",
+  "description": "PassBox Manifest V3 browser extension for Chrome, Edge, Brave, and Firefox",
+  "private": true,
+  "dependencies": {
+    "@passbox/shared-crypto": "*"
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "name": "passbox-workspace",
+  "version": "1.0.0",
+  "description": "PassBox — Zero-Knowledge Encrypted Password Manager",
+  "private": true,
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "npm --workspace=@passbox/server run dev",
+    "dev:server": "npm --workspace=@passbox/server run dev",
+    "start": "npm --workspace=@passbox/server start",
+    "test": "npm --workspace=@passbox/server test",
+    "test:all": "npm test --workspaces",
+    "package:extension": "node scripts/package-extension.js",
+    "db:migrate": "npm --workspace=@passbox/server run db:migrate",
+    "db:push": "npm --workspace=@passbox/server exec prisma db push",
+    "db:generate": "npm --workspace=@passbox/server run db:generate",
+    "db:studio": "npm --workspace=@passbox/server run db:studio"
+  },
+  "keywords": [
+    "password-manager",
+    "zero-knowledge",
+    "encryption",
+    "aes-gcm",
+    "pbkdf2",
+    "chrome-extension"
+  ],
+  "license": "MIT"
+}

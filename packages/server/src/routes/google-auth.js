@@ -96,17 +96,48 @@ router.get('/callback', async (req, res) => {
       expiresAt: Date.now() + 5 * 60 * 1000,
     });
 
-    const html = `<!doctype html><html><body><p>PassBox signed in. You can close this tab.</p>
+    const html = `<!doctype html>
+    <html lang="en">
+    <head>
+      <meta charset="UTF-8">
+      <title>PassBox — Google Sign-In</title>
+      <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #0d1117; color: #e6edf3; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; margin: 0; }
+        .card { background: #161b22; border: 1px solid rgba(255,255,255,0.1); border-radius: 12px; padding: 28px 32px; text-align: center; max-width: 400px; box-shadow: 0 10px 25px rgba(0,0,0,0.5); }
+        h2 { margin: 0 0 10px 0; color: #667eea; font-size: 20px; }
+        p { color: #8b949e; font-size: 14px; margin: 0 0 16px 0; line-height: 1.5; }
+        strong { color: #fff; }
+        .badge { background: rgba(102, 126, 234, 0.15); border: 1px solid rgba(102, 126, 234, 0.3); border-radius: 6px; padding: 6px 12px; font-family: monospace; font-size: 13px; color: #9bb1ff; display: inline-block; margin-bottom: 16px; }
+      </style>
+    </head>
+    <body>
+      <div class="card">
+        <h2>✓ Google Account Verified</h2>
+        <p>Successfully verified as <strong>${payload.email}</strong>.</p>
+        <p>You can return to the PassBox extension to unlock your vault.</p>
+        <div id="passbox-auth-payload" style="display:none;" data-code="${pendingCode}" data-email="${payload.email}"></div>
+      </div>
       <script>
+        const authData = {
+          type: 'PASSBOX_GOOGLE_AUTH',
+          code: ${JSON.stringify(pendingCode)},
+          email: ${JSON.stringify(payload.email)}
+        };
+
         if (window.opener) {
-          window.opener.postMessage({
-            type: 'PASSBOX_GOOGLE_AUTH',
-            code: ${JSON.stringify(pendingCode)},
-            email: ${JSON.stringify(payload.email)}
-          }, '*');
+          try {
+            window.opener.postMessage(authData, '*');
+          } catch (e) {}
         }
-        window.close();
-      </script></body></html>`;
+
+        document.dispatchEvent(new CustomEvent('PassBoxAuthReady', { detail: authData }));
+
+        setTimeout(() => {
+          window.close();
+        }, 1800);
+      </script>
+    </body>
+    </html>`;
 
     res.setHeader('Content-Type', 'text/html');
     res.send(html);

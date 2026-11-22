@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PassBox — Select File</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: #0d1117;
+      color: #e6edf3;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      text-align: center;
+      user-select: none;
+      overflow: hidden;
+    }
+    .spinner {
+      width: 32px;
+      height: 32px;
+      border: 3px solid rgba(102, 126, 234, 0.2);
+      border-top-color: #667eea;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      margin-bottom: 16px;
+    }
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+    .title {
+      font-size: 15px;
+      font-weight: 600;
+      color: #f0f6fc;
+      margin-bottom: 6px;
+    }
+    .sub {
+      font-size: 12px;
+      color: #8b949e;
+      line-height: 1.4;
+      margin-bottom: 18px;
+    }
+    .btn-manual {
+      background: linear-gradient(135deg, #667eea, #764ba2);
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      padding: 9px 18px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: none;
+      margin-bottom: 12px;
+      transition: opacity 0.2s ease;
+    }
+    .btn-manual:hover { opacity: 0.9; }
+    .btn-cancel {
+      background: transparent;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: #8b949e;
+      padding: 6px 14px;
+      border-radius: 6px;
+      font-size: 11px;
+      cursor: pointer;
+    }
+    .btn-cancel:hover { color: #f0f6fc; border-color: rgba(255, 255, 255, 0.28); }
+    .error-msg {
+      color: #f85149;
+      font-size: 12px;
+      margin-top: 12px;
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <div id="status-spinner" class="spinner"></div>
+  <div id="status-title" class="title">Opening file browser...</div>
+  <div id="status-sub" class="sub">Select your Google Chrome passwords.csv file.<br>This window will close automatically when done.</div>
+
+  <button type="button" id="btn-manual-pick" class="btn-manual">Browse File (.csv)</button>
+  <button type="button" id="btn-cancel" class="btn-cancel">Cancel</button>
+  <div id="error-box" class="error-msg"></div>
+
+  <input type="file" id="file-input" accept=".csv,text/csv" style="position: fixed; left: -9999px; top: -9999px; opacity: 0; pointer-events: none;">
+
+  <script src="../crypto.js"></script>
+  <script src="picker.js"></script>
+</body>
+</html>

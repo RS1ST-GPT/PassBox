@@ -19,6 +19,7 @@ model User {
   authHash   String      @map("auth_hash")
   cryptoSalt String      @map("crypto_salt")
   createdAt  DateTime    @default(now()) @map("created_at")
+  updatedAt  DateTime    @default(now()) @updatedAt @map("updated_at")
   vaultItems VaultItem[]
 
   @@map("users")
@@ -26,16 +27,22 @@ model User {
 
 /// Encrypted credential entries. The ciphertext and IV are opaque blobs —
 /// the server has no way to decrypt them (zero-knowledge).
+/// deletedAt serves as a tombstone for conflict-free distributed synchronization.
 model VaultItem {
-  id            String   @id @default(uuid()) @db.Uuid
-  userId        String   @map("user_id") @db.Uuid
-  websiteDomain String?  @map("website_domain")
-  ciphertext    String   @db.Text
+  id            String    @id @default(uuid()) @db.Uuid
+  userId        String    @map("user_id") @db.Uuid
+  websiteDomain String?   @map("website_domain")
+  itemType      String    @default("login") @map("item_type") // login, note, card, identity
+  favorite      Boolean   @default(false)
+  ciphertext    String    @db.Text
   iv            String
-  updatedAt     DateTime @default(now()) @updatedAt @map("updated_at")
-  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @default(now()) @updatedAt @map("updated_at")
+  deletedAt     DateTime? @map("deleted_at")
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
   @@index([websiteDomain])
+  @@index([userId, deletedAt])
   @@map("vault_items")
 }

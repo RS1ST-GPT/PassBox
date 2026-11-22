@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=400, initial-scale=1.0">
+  <title>PassBox</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <div id="app">
+
+    <!-- ── Header ──────────────────────────────────────────────── -->
+    <header id="header">
+      <div class="header-gradient"></div>
+      <div class="header-content">
+        <div class="logo-group">
+          <svg class="logo-icon" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="url(#logoGrad)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <defs>
+              <linearGradient id="logoGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#667eea"/>
+                <stop offset="100%" stop-color="#764ba2"/>
+              </linearGradient>
+            </defs>
+            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+            <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+            <circle cx="12" cy="16" r="1"></circle>
+          </svg>
+          <h1 class="logo-text">PassBox</h1>
+        </div>
+        <div class="header-actions">
+          <button id="btn-open-tab" class="icon-btn" title="Open PassBox in Full Tab">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+          </button>
+          <button id="btn-generator-nav" class="icon-btn" title="Password Generator" style="display:none;">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+          </button>
+          <button id="btn-settings" class="icon-btn" title="Settings" style="display:none;">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          </button>
+          <button id="btn-lock" class="icon-btn" title="Lock Vault" style="display:none;">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- ── Auth Screen ─────────────────────────────────────────── -->
+    <section id="screen-auth" class="screen">
+      <div class="auth-card glass-card">
+        <h2 id="auth-title" class="screen-title">Welcome Back</h2>
+        <p id="auth-subtitle" class="screen-subtitle">Enter your master password to unlock</p>
+
+        <form id="auth-form" autocomplete="off">
+          <div class="input-group">
+            <label for="auth-email">Email</label>
+            <div class="input-wrapper">
+              <svg class="input-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+              <input type="email" id="auth-email" placeholder="you@example.com" required>
+            </div>
+          </div>
+
+          <div class="input-group">
+            <label for="auth-password">Master Password</label>
+            <div class="input-wrapper">
+              <svg class="input-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+              <input type="password" id="auth-password" placeholder="••••••••••••" required>
+              <button type="button" id="toggle-password" class="input-action" title="Show/Hide password">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <button type="submit" id="auth-submit" class="btn-primary">
+            <span id="auth-btn-text">Unlock</span>
+            <div id="auth-spinner" class="spinner" style="display:none;"></div>
+          </button>
+
+          <div id="auth-error" class="error-message" style="display:none;"></div>
+        </form>
+
+        <div class="auth-divider"><span>or</span></div>
+        <button type="button" id="google-signin" class="btn-google">
+          Continue with Google
+        </button>
+
+        <button id="auth-toggle" class="btn-link">
+          Don't have an account? <strong>Sign up</strong>
+        </button>
+      </div>
+    </section>
+
+    <!-- ── Save Prompt Banner ──────────────────────────────────── -->
+    <div id="save-prompt" class="save-prompt glass-card" style="display:none;">
+      <div class="save-prompt-content">
+        <p>Save credentials for <strong id="save-prompt-domain"></strong>?</p>
+        <div class="save-prompt-actions">
+          <button id="save-prompt-yes" class="btn-primary btn-sm">Save</button>
+          <button id="save-prompt-no" class="btn-ghost btn-sm">Dismiss</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Vault Screen ────────────────────────────────────────── -->
+    <section id="screen-vault" class="screen" style="display:none;">
+      <!-- Search -->
+      <div class="search-bar">
+        <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+        <input type="text" id="vault-search" placeholder="Search passwords, notes, cards...">
+      </div>
+
+      <!-- Category Filter Tabs -->
+      <div class="category-tabs">
+        <button class="cat-tab active" data-type="all">All</button>
+        <button class="cat-tab" data-type="login">Logins</button>
+        <button class="cat-tab" data-type="card">Cards</button>
+        <button class="cat-tab" data-type="note">Notes</button>
+      </div>
+
+      <!-- Vault list -->
+      <div id="vault-list" class="vault-list">
+        <!-- Dynamically populated -->
+      </div>
+
+      <!-- Empty state -->
+      <div id="vault-empty" class="empty-state" style="display:none;">
+        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.4">
+          <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+          <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+        </svg>
+        <p>Your vault is empty</p>
+        <span>Add your first password or card to get started</span>
+        <button id="btn-empty-import-google" class="btn-primary btn-sm" style="margin-top: 14px; gap: 6px;">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          Import from Google Chrome
+        </button>
+      </div>
+
+      <!-- Add button -->
+      <button id="btn-add" class="btn-fab" title="Add entry">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+      </button>
+    </section>
+
+    <!-- ── Add / Edit Screen ───────────────────────────────────── -->
+    <section id="screen-edit" class="screen" style="display:none;">
+      <div class="screen-header">
+        <button id="btn-back" class="icon-btn" title="Back">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 18-6-6 6-6"/></svg>
+        </button>
+        <h2 id="edit-title" class="screen-title">Add Credential</h2>
+        <div style="width:36px;"></div>
+      </div>
+
+      <form id="edit-form" class="edit-form" autocomplete="off">
+        <!-- Item Type Picker -->
+        <div class="input-group">
+          <label for="edit-type">Type</label>
+          <select id="edit-type" class="settings-select full-width">
+            <option value="login" selected>Login Credential</option>
+            <option value="card">Payment Card</option>
+            <option value="note">Secure Note</option>
+          </select>
+        </div>
+
+        <!-- Login specific fields -->
+        <div id="group-website" class="input-group">
+          <label for="edit-website">Website URL / Domain</label>
+          <div class="input-wrapper">
+            <svg class="input-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+            <input type="text" id="edit-website" placeholder="https://example.com">
+          </div>
+        </div>
+
+        <div id="group-username" class="input-group">
+          <label for="edit-username">Username or Email</label>
+          <div class="input-wrapper">
+            <svg class="input-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+            <input type="text" id="edit-username" placeholder="user@example.com">
+          </div>
+        </div>
+
+        <div id="group-password" class="input-group">
+          <label for="edit-password">Password</label>
+          <div class="input-wrapper">
+            <svg class="input-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            <input type="password" id="edit-password" class="mono" placeholder="••••••••••••">
+            <button type="button" id="toggle-edit-password" class="input-action" title="Show/Hide password">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
+            <button type="button" id="btn-copy-pw" class="input-action" title="Copy password">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+            </button>
+          </div>
+          <!-- Strength meter -->
+          <div class="strength-meter" style="margin-top: 6px;">
+            <div id="strength-bar" class="strength-bar"></div>
+          </div>
+          <span id="strength-text" class="strength-text"></span>
+        </div>
+
+        <!-- 2FA / TOTP Secret Key -->
+        <div id="group-totp" class="input-group">
+          <label for="edit-totp">Authenticator Key (TOTP Secret)</label>
+          <div class="input-wrapper">
+            <svg class="input-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            <input type="text" id="edit-totp" class="mono" placeholder="JBSWY3DPEHPK3PXP">
+          </div>
+        </div>
+
+        <!-- Card Specific Fields -->
+        <div id="group-card-fields" style="display:none;">
+          <div class="input-group">
+            <label for="edit-cardholder">Cardholder Name</label>
+            <input type="text" id="edit-cardholder" placeholder="John Doe">
+          </div>
+          <div class="input-group">
+            <label for="edit-cardnumber">Card Number</label>
+            <input type="text" id="edit-cardnumber" class="mono" placeholder="•••• •••• •••• ••••">
+          </div>
+          <div style="display: flex; gap: 8px;">
+            <div class="input-group" style="flex: 1;">
+              <label for="edit-cardexpiry">Expiry</label>
+              <input type="text" id="edit-cardexpiry" placeholder="MM/YY">
+            </div>
+            <div class="input-group" style="flex: 1;">
+              <label for="edit-cardcvv">CVV</label>
+              <input type="password" id="edit-cardcvv" class="mono" placeholder="123">
+            </div>
+          </div>
+        </div>
+
+        <div class="input-group">
+          <label for="edit-notes">Notes</label>
+          <textarea id="edit-notes" rows="3" placeholder="Optional notes..."></textarea>
+        </div>
+
+        <button type="submit" id="edit-submit" class="btn-primary">
+          <span id="edit-btn-text">Save</span>
+          <div id="edit-spinner" class="spinner" style="display:none;"></div>
+        </button>
+
+        <div id="edit-error" class="error-message" style="display:none;"></div>
+      </form>
+    </section>
+
+    <!-- ── Standalone Generator Screen ──────────────────────────── -->
+    <section id="screen-generator" class="screen" style="display:none;">
+      <div class="screen-header">
+        <button id="btn-gen-back" class="icon-btn" title="Back">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 18-6-6 6-6"/></svg>
+        </button>
+        <h2 class="screen-title">Generator</h2>
+        <div style="width:36px;"></div>
+      </div>
+
+      <div class="generator-panel glass-card" style="margin-top: 10px;">
+        <div class="generator-result-wrapper">
+          <div id="gen-output" class="mono generator-output">Tap Generate</div>
+          <button id="btn-copy-generated" class="btn-primary btn-sm" title="Copy to clipboard">Copy</button>
+        </div>
+
+        <div class="mode-toggle-group">
+          <button id="gen-mode-password" class="mode-tab active">Password</button>
+          <button id="gen-mode-passphrase" class="mode-tab">Passphrase</button>
+        </div>
+
+        <!-- Controls for Password Mode -->
+        <div id="panel-pw-controls">
+          <div class="slider-group">
+            <label for="gen-length">Length: <strong id="gen-length-value">20</strong></label>
+            <input type="range" id="gen-length" min="8" max="64" value="20">
+          </div>
+
+          <div class="checkbox-row">
+            <label class="checkbox-label"><input type="checkbox" id="gen-uppercase" checked> A-Z</label>
+            <label class="checkbox-label"><input type="checkbox" id="gen-lowercase" checked> a-z</label>
+            <label class="checkbox-label"><input type="checkbox" id="gen-digits" checked> 0-9</label>
+            <label class="checkbox-label"><input type="checkbox" id="gen-symbols" checked> !@#</label>
+          </div>
+
+          <div class="checkbox-row" style="margin-top: 8px;">
+            <label class="checkbox-label">
+              <input type="checkbox" id="gen-avoid-ambiguous"> Exclude ambiguous (1, l, I, 0, O)
+            </label>
+          </div>
+        </div>
+
+        <!-- Controls for Passphrase Mode -->
+        <div id="panel-phrase-controls" style="display:none;">
+          <div class="slider-group">
+            <label for="gen-words">Words: <strong id="gen-words-value">4</strong></label>
+            <input type="range" id="gen-words" min="3" max="8" value="4">
+          </div>
+          <div class="input-group" style="margin-top: 8px;">
+            <label for="gen-separator">Separator</label>
+            <input type="text" id="gen-separator" value="-" style="width: 60px; text-align: center;">
+          </div>
+        </div>
+
+        <button type="button" id="btn-regenerate" class="btn-primary full-width" style="margin-top: 16px;">
+          Generate New
+        </button>
+      </div>
+    </section>
+
+    <!-- ── Settings Screen ─────────────────────────────────────── -->
+    <section id="screen-settings" class="screen" style="display:none;">
+      <div class="screen-header">
+        <button id="btn-settings-back" class="icon-btn" title="Back">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 18-6-6 6-6"/></svg>
+        </button>
+        <h2 class="screen-title">Settings</h2>
+        <div style="width:36px;"></div>
+      </div>
+
+      <div class="settings-list">
+        <div class="settings-item">
+          <div class="settings-label">
+            <span>Auto-lock timeout</span>
+            <span class="settings-desc">Lock vault after inactivity</span>
+          </div>
+          <select id="setting-lock-timeout" class="settings-select">
+            <option value="5">5 min</option>
+            <option value="15" selected>15 min</option>
+            <option value="30">30 min</option>
+            <option value="60">1 hour</option>
+          </select>
+        </div>
+
+        <div class="settings-item">
+          <div class="settings-label">
+            <span>Server URL</span>
+            <span class="settings-desc">API server endpoint</span>
+          </div>
+          <input type="text" id="setting-server-url" class="settings-select" style="width: 150px; text-align: right;" placeholder="http://localhost:3000">
+        </div>
+
+        <div class="settings-item">
+          <div class="settings-label">
+            <span>Account</span>
+            <span id="settings-email" class="settings-desc">—</span>
+          </div>
+        </div>
+
+        <!-- Backup & Migration -->
+        <div class="settings-section-title">Data & Migration</div>
+        <button id="btn-import-google" class="btn-ghost full-width" style="color: #667eea; border-color: rgba(102,126,234,0.3); font-weight: 500;">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          Import from Google Chrome (.csv)
+        </button>
+
+        <button id="btn-import-vault" class="btn-ghost full-width">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          Import Vault (JSON)
+        </button>
+
+        <button id="btn-export-vault" class="btn-ghost full-width">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          Export Vault (JSON)
+        </button>
+
+        <button id="btn-empty-trash" class="btn-ghost full-width" style="color: #cbd5e0;">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+          Empty Trash
+        </button>
+
+        <div style="margin-top: 12px;"></div>
+        <button id="btn-lock-now" class="btn-ghost btn-danger full-width">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          Lock Vault Now
+        </button>
+
+        <button id="btn-logout" class="btn-ghost btn-danger full-width">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+          Log Out & Clear Local Data
+        </button>
+      </div>
+    </section>
+
+    <!-- ── Dedicated Import Screen ─────────────────────────────── -->
+    <section id="screen-import" class="screen" style="display:none;">
+      <div class="screen-header">
+        <button id="btn-import-back" class="icon-btn" title="Back">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 18-6-6 6-6"/></svg>
+        </button>
+        <h2 class="screen-title">Import Passwords</h2>
+        <div style="width:36px;"></div>
+      </div>
+
+      <div class="glass-card" style="margin: 20px 16px; padding: 24px 20px; text-align: center;">
+        <div style="width: 52px; height: 52px; border-radius: 50%; background: rgba(102, 126, 234, 0.12); display: flex; align-items: center; justify-content: center; margin: 0 auto 16px;">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="url(#logoGrad)" stroke-width="2">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="17 8 12 3 7 8"/>
+            <line x1="12" y1="3" x2="12" y2="15"/>
+          </svg>
+        </div>
+
+        <h3 style="font-size: 16px; font-weight: 600; margin-bottom: 6px; color: #fff;">Import from Google Chrome</h3>
+        <p style="font-size: 12px; color: #8b949e; line-height: 1.5; margin-bottom: 24px;">
+          Export passwords from Chrome (<strong>Settings → Password Manager → Export passwords</strong>) and select the CSV file.
+        </p>
+
+        <button type="button" id="btn-import-select-file" class="btn-primary full-width" style="justify-content: center; gap: 8px; padding: 12px; font-size: 13px; font-weight: 600;">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          Select File (.csv)
+        </button>
+      </div>
+    </section>
+
+    <!-- ── Toast notifications ─────────────────────────────────── -->
+    <div id="toast" class="toast" style="display:none;">
+      <span id="toast-message"></span>
+    </div>
+  </div>
+
+  <!-- Offscreen Native File Inputs (Layout-present so .click() is never suppressed) -->
+  <input type="file" id="file-import-google" accept=".csv,text/csv" style="position: fixed; left: -9999px; top: -9999px; opacity: 0; pointer-events: none;">
+  <input type="file" id="file-import" accept=".json" style="position: fixed; left: -9999px; top: -9999px; opacity: 0; pointer-events: none;">
+
+  <script src="../crypto.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>
