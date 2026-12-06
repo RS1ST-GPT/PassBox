@@ -19,7 +19,7 @@ app.use(helmetMiddleware());
 app.use(corsMiddleware());
 
 // ── Body parsing ─────────────────────────────────────────────────────
-app.use(express.json({ limit: '1mb' }));
+app.use(express.json({ limit: '5mb' })); // whole-vault pods can be large
 
 // ── Rate limiting ────────────────────────────────────────────────────
 app.use('/api/auth', authRateLimiter());

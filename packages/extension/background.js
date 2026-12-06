@@ -3,10 +3,11 @@
  *
  * Central hub for the extension. Manages:
  *   - Session state (JWT + encryption key) via chrome.storage.session
- *   - Auto-lock timer via chrome.alarms (configurable: 5, 15, 30, 60 min)
+ *   - Auto-lock after idle time via chrome.alarms (default 3 hours; configurable)
+ *   - Vault locked on browser start, since session state is cleared when the browser closes
  *   - Secure domain-verified message routing between popup, content scripts, and backend
- *   - Offline vault caching via chrome.storage.local
- *   - Soft-delete tombstones and conflict-free sync
+ *   - Offline pod caching via chrome.storage.local
+ *   - Whole-vault encrypted pod with optimistic concurrency (see "Vault pod" below)
  */
 
 if (typeof importScripts === 'function' && typeof PassBoxCrypto === 'undefined') {
@@ -14,7 +15,7 @@ if (typeof importScripts === 'function' && typeof PassBoxCrypto === 'undefined')
 }
 
 const DEFAULT_SERVER_URL = 'http://localhost:3000';
-const DEFAULT_AUTO_LOCK_MINUTES = 15;
+const DEFAULT_AUTO_LOCK_MINUTES = 180;
 const ALARM_NAME = 'vault-lock';
 
 async function getServerUrl() {
@@ -33,6 +34,11 @@ chrome.alarms.onAlarm.addListener((alarm) => {
   if (alarm.name === ALARM_NAME) {
     lockVault();
   }
+});
+
+// A browser restart always requires the master password again.
+chrome.runtime.onStartup.addListener(() => {
+  lockVault();
 });
 
 async function getAutoLockTimeout() {
@@ -95,7 +101,10 @@ async function apiRequest(endpoint, options = {}) {
   const data = await response.json().catch(() => ({}));
 
   if (!response.ok) {
-    throw new Error(data.error || `API error: ${response.status}`);
+    const err = new Error(data.error || `API error: ${response.status}`);
+    err.status = response.status;
+    err.data = data;
+    throw err;
   }
 
   return data;
@@ -114,15 +123,148 @@ async function authenticatedRequest(endpoint, options = {}) {
   });
 }
 
-// ── Vault cache (offline support) ────────────────────────────────────
+// ── Vault pod: the whole vault as ONE encrypted blob ─────────────────
+//
+// Server stores { ciphertext, iv, version } per user. Plaintext layout:
+//   { v: 1, items: [{ id, websiteDomain, itemType, favorite, updatedAt, deletedAt, website, username, password, ... }] }
+// Writes are read-modify-write with optimistic concurrency (baseVersion).
 
-async function cacheVault(encryptedItems) {
-  await chrome.storage.local.set({ cachedVault: encryptedItems });
+const EMPTY_POD = { version: 0, ciphertext: null, iv: null };
+
+// Serialize all pod read-modify-write cycles so concurrent popup/autofill actions don't race.
+let podQueue = Promise.resolve();
+function withPodLock(task) {
+  const run = podQueue.then(task);
+  podQueue = run.catch(() => {});
+  return run;
 }
 
-async function getCachedVault() {
-  const data = await chrome.storage.local.get('cachedVault');
-  return data.cachedVault || [];
+async function cachePod(pod, email) {
+  await chrome.storage.local.set({ cachedPod: { ...pod, email } });
+}
+
+/** Cached encrypted pod, only if it belongs to the given account. */
+async function getCachedPod(email) {
+  const data = await chrome.storage.local.get('cachedPod');
+  const cached = data.cachedPod;
+  if (!cached || !cached.ciphertext || cached.email !== email) return EMPTY_POD;
+  return cached;
+}
+
+async function decryptPod(encryptionKey, pod) {
+  if (!pod || !pod.ciphertext) return { items: [] };
+  const plaintext = await self.PassBoxCrypto.decrypt(encryptionKey, pod.ciphertext, pod.iv);
+  const data = JSON.parse(plaintext);
+  return { items: Array.isArray(data.items) ? data.items : [] };
+}
+
+/** Builds a normalized pod item from form/import fields. */
+function makePodItem(id, fields, { updatedAt, deletedAt = null } = {}) {
+  const website = fields.website || fields.url || '';
+  return {
+    id,
+    websiteDomain: website ? self.PassBoxCrypto.extractDomain(website) || null : null,
+    itemType: fields.itemType || 'login',
+    favorite: !!fields.favorite,
+    updatedAt: updatedAt || new Date().toISOString(),
+    deletedAt,
+    website,
+    username: fields.username || '',
+    password: fields.password || '',
+    notes: fields.notes || '',
+    totpSecret: fields.totpSecret || '',
+    cardNumber: fields.cardNumber || '',
+    cardExpiry: fields.cardExpiry || '',
+    cardCvv: fields.cardCvv || '',
+    cardholderName: fields.cardholderName || '',
+  };
+}
+
+/**
+ * Latest encrypted pod from the server. If the server has no pod yet, migrates
+ * any legacy per-entry rows into one. Returns EMPTY_POD for a brand-new vault.
+ */
+async function fetchPodFromServer(session) {
+  const resp = await authenticatedRequest('/vault/pod');
+  if (resp.pod) return resp.pod;
+  return migrateLegacyVault(session);
+}
+
+async function migrateLegacyVault(session) {
+  const legacy = await authenticatedRequest('/vault');
+  if (!legacy.items || legacy.items.length === 0) return EMPTY_POD;
+
+  const items = [];
+  let unreadable = 0;
+  for (const row of legacy.items) {
+    try {
+      const payload = JSON.parse(await self.PassBoxCrypto.decrypt(session.encryptionKey, row.ciphertext, row.iv));
+      items.push(makePodItem(row.id, { ...payload, favorite: row.favorite }, {
+        updatedAt: row.updatedAt,
+        deletedAt: row.deletedAt || null,
+      }));
+    } catch (err) {
+      unreadable++;
+      console.error('Skipping unreadable legacy item:', row.id, err);
+    }
+  }
+
+  const saved = await savePodToServer(session.encryptionKey, { items }, 0);
+
+  // Only purge legacy rows once every one of them is safely inside the pod.
+  if (unreadable === 0) {
+    await authenticatedRequest('/vault/legacy', { method: 'DELETE' });
+  }
+  return saved;
+}
+
+async function savePodToServer(encryptionKey, data, baseVersion) {
+  const { ciphertext, iv } = await self.PassBoxCrypto.encrypt(encryptionKey, JSON.stringify({ v: 1, items: data.items }));
+  const resp = await authenticatedRequest('/vault/pod', {
+    method: 'PUT',
+    body: JSON.stringify({ ciphertext, iv, baseVersion }),
+  });
+  return { ciphertext, iv, version: resp.version, updatedAt: resp.updatedAt };
+}
+
+/** Refreshes the offline cache from the server; falls back to the cache when offline. */
+async function loadPodForReading(session) {
+  try {
+    const pod = await fetchPodFromServer(session);
+    await cachePod(pod, session.email);
+    return pod;
+  } catch {
+    return getCachedPod(session.email);
+  }
+}
+
+/**
+ * Read-modify-write the pod. `mutate(data)` edits data.items in place and may return a value.
+ * On a 409 (another device saved first), re-applies the change on top of the server's latest pod.
+ */
+function updatePod(mutate) {
+  return withPodLock(async () => {
+    const session = await getSession();
+    if (!session) throw new Error('Vault is locked. Please log in.');
+
+    let pod = await fetchPodFromServer(session);
+
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const data = await decryptPod(session.encryptionKey, pod);
+      const result = mutate(data);
+
+      try {
+        const saved = await savePodToServer(session.encryptionKey, data, pod.version);
+        await cachePod(saved, session.email);
+        return result;
+      } catch (err) {
+        if (err.status !== 409) throw err;
+        pod = err.data?.pod || (await fetchPodFromServer(session));
+      }
+    }
+
+    throw new Error('Vault is being changed too quickly. Please try again.');
+  });
 }
 
 // ── Message handler ──────────────────────────────────────────────────
@@ -262,10 +404,9 @@ async function handleLogin({ email, masterPassword }) {
   await chrome.storage.local.set({ [`salt_${email}`]: loginResp.cryptoSalt });
   await saveSession(loginResp.token, encryptionKey, email);
 
-  // Fetch and cache vault
+  // Fetch and cache the vault pod (also migrates legacy rows on first login)
   try {
-    const vaultResp = await authenticatedRequest('/vault');
-    await cacheVault(vaultResp.items);
+    await loadPodForReading({ jwt: loginResp.token, encryptionKey, email });
   } catch {
     // Non-fatal
   }
@@ -296,8 +437,7 @@ async function handleGoogleLogin(code, masterPassword) {
   await saveSession(loginResp.token, encryptionKey, loginResp.email);
 
   try {
-    const vaultResp = await authenticatedRequest('/vault');
-    await cacheVault(vaultResp.items);
+    await loadPodForReading({ jwt: loginResp.token, encryptionKey, email: loginResp.email });
   } catch {
     // Non-fatal
   }
@@ -311,51 +451,27 @@ async function handleGetVault(includeDeleted = false) {
 
   await resetAutoLock();
 
-  const { decrypt, generateTOTP, getRemainingTOTPSeconds } = self.PassBoxCrypto;
+  const { generateTOTP, getRemainingTOTPSeconds } = self.PassBoxCrypto;
 
-  let encryptedItems;
-  try {
-    const query = includeDeleted ? '?includeDeleted=true' : '';
-    const vaultResp = await authenticatedRequest(`/vault${query}`);
-    encryptedItems = vaultResp.items;
-    await cacheVault(encryptedItems);
-  } catch {
-    encryptedItems = await getCachedVault();
-  }
+  const pod = await loadPodForReading(session);
+  const { items } = await decryptPod(session.encryptionKey, pod);
 
   const decryptedItems = [];
-  for (const item of encryptedItems) {
+  for (const item of items) {
     if (!includeDeleted && item.deletedAt) continue;
 
-    try {
-      const plaintext = await decrypt(session.encryptionKey, item.ciphertext, item.iv);
-      const parsed = JSON.parse(plaintext);
-
-      let totpCode = '';
-      let totpRemaining = 0;
-      if (parsed.totpSecret) {
-        try {
-          totpCode = await generateTOTP(parsed.totpSecret);
-          totpRemaining = getRemainingTOTPSeconds();
-        } catch {
-          // invalid secret
-        }
+    let totpCode = '';
+    let totpRemaining = 0;
+    if (item.totpSecret) {
+      try {
+        totpCode = await generateTOTP(item.totpSecret);
+        totpRemaining = getRemainingTOTPSeconds();
+      } catch {
+        // invalid secret
       }
-
-      decryptedItems.push({
-        id: item.id,
-        websiteDomain: item.websiteDomain,
-        itemType: item.itemType || 'login',
-        favorite: !!item.favorite,
-        updatedAt: item.updatedAt,
-        deletedAt: item.deletedAt,
-        totpCode,
-        totpRemaining,
-        ...parsed,
-      });
-    } catch (err) {
-      console.error('Failed to decrypt item:', item.id, err);
     }
+
+    decryptedItems.push({ ...item, totpCode, totpRemaining });
   }
 
   return { items: decryptedItems };
@@ -367,68 +483,31 @@ async function handleSaveCredential(data) {
 
   await resetAutoLock();
 
-  const { encrypt, extractDomain } = self.PassBoxCrypto;
+  const id = data.id || crypto.randomUUID();
 
-  const payload = JSON.stringify({
-    website: data.website || '',
-    username: data.username || '',
-    password: data.password || '',
-    notes: data.notes || '',
-    itemType: data.itemType || 'login',
-    favorite: !!data.favorite,
-    totpSecret: data.totpSecret || '',
-    // Optional card/identity fields
-    cardNumber: data.cardNumber || '',
-    cardExpiry: data.cardExpiry || '',
-    cardCvv: data.cardCvv || '',
-    cardholderName: data.cardholderName || '',
+  await updatePod((pod) => {
+    const item = makePodItem(id, data);
+    const index = pod.items.findIndex((existing) => existing.id === id);
+    if (index >= 0) pod.items[index] = item;
+    else pod.items.push(item);
   });
 
-  const { ciphertext, iv } = await encrypt(session.encryptionKey, payload);
-
-  let domain = '';
-  if (data.website) {
-    domain = extractDomain(data.website);
-  }
-
-  const syncItem = {
-    id: data.id || undefined,
-    websiteDomain: domain || undefined,
-    itemType: data.itemType || 'login',
-    favorite: !!data.favorite,
-    ciphertext,
-    iv,
-    updatedAt: new Date().toISOString(),
-  };
-
-  const result = await authenticatedRequest('/vault/sync', {
-    method: 'POST',
-    body: JSON.stringify({ items: [syncItem] }),
-  });
-
-  // Refresh cached vault
-  const vaultResp = await authenticatedRequest('/vault');
-  await cacheVault(vaultResp.items);
-
-  return { success: true, synced: result.synced };
+  return { success: true, synced: 1 };
 }
 
+/** Soft delete: moves the item to trash. */
 async function handleDeleteCredential(id) {
   const session = await getSession();
   if (!session) throw new Error('Vault is locked. Please log in.');
 
   await resetAutoLock();
 
-  await authenticatedRequest(`/vault/item/${id}`, { method: 'DELETE' });
-
-  // Update local cache
-  try {
-    const vaultResp = await authenticatedRequest('/vault');
-    await cacheVault(vaultResp.items);
-  } catch {
-    const cached = await getCachedVault();
-    await cacheVault(cached.filter((item) => item.id !== id));
-  }
+  await updatePod((pod) => {
+    const item = pod.items.find((existing) => existing.id === id);
+    if (!item) throw new Error('Item not found.');
+    item.deletedAt = new Date().toISOString();
+    item.updatedAt = item.deletedAt;
+  });
 
   return { success: true };
 }
@@ -438,10 +517,14 @@ async function handleRestoreCredential(id) {
   if (!session) throw new Error('Vault is locked. Please log in.');
 
   await resetAutoLock();
-  await authenticatedRequest(`/vault/item/${id}/restore`, { method: 'POST' });
 
-  const vaultResp = await authenticatedRequest('/vault');
-  await cacheVault(vaultResp.items);
+  await updatePod((pod) => {
+    const item = pod.items.find((existing) => existing.id === id);
+    if (!item) throw new Error('Item not found.');
+    item.deletedAt = null;
+    item.updatedAt = new Date().toISOString();
+  });
+
   return { success: true };
 }
 
@@ -450,11 +533,14 @@ async function handleEmptyTrash() {
   if (!session) throw new Error('Vault is locked. Please log in.');
 
   await resetAutoLock();
-  const res = await authenticatedRequest('/vault/trash', { method: 'DELETE' });
 
-  const vaultResp = await authenticatedRequest('/vault');
-  await cacheVault(vaultResp.items);
-  return res;
+  const purgedCount = await updatePod((pod) => {
+    const before = pod.items.length;
+    pod.items = pod.items.filter((item) => !item.deletedAt);
+    return before - pod.items.length;
+  });
+
+  return { message: 'Trash emptied successfully.', purgedCount };
 }
 
 /**
@@ -468,7 +554,7 @@ async function handleAutofill(domain, sender) {
 
   await resetAutoLock();
 
-  const { decrypt, extractDomain, isDomainMatch, generateTOTP } = self.PassBoxCrypto;
+  const { extractDomain, isDomainMatch, generateTOTP } = self.PassBoxCrypto;
 
   // Determine the genuine page domain from sender tab URL if present
   let genuinePageHost = '';
@@ -480,27 +566,30 @@ async function handleAutofill(domain, sender) {
 
   if (!genuinePageHost) return { credentials: [] };
 
-  const encryptedItems = await getCachedVault();
+  let items;
+  try {
+    ({ items } = await decryptPod(session.encryptionKey, await getCachedPod(session.email)));
+  } catch {
+    return { credentials: [] };
+  }
+
   const matches = [];
 
-  for (const item of encryptedItems) {
+  for (const item of items) {
     if (item.deletedAt) continue;
 
     if (item.websiteDomain && isDomainMatch(genuinePageHost, item.websiteDomain)) {
       try {
-        const plaintext = await decrypt(session.encryptionKey, item.ciphertext, item.iv);
-        const parsed = JSON.parse(plaintext);
-
         let totp = '';
-        if (parsed.totpSecret) {
-          totp = await generateTOTP(parsed.totpSecret);
+        if (item.totpSecret) {
+          totp = await generateTOTP(item.totpSecret);
         }
 
         matches.push({
           id: item.id,
-          username: parsed.username || '',
-          password: parsed.password || '',
-          website: parsed.website || '',
+          username: item.username || '',
+          password: item.password || '',
+          website: item.website || '',
           totp,
         });
       } catch {
@@ -607,55 +696,18 @@ async function handleImportVault(items) {
 
   if (!Array.isArray(items)) throw new Error('Invalid items array for import.');
 
-  const { encrypt, extractDomain } = self.PassBoxCrypto;
-  const syncItems = [];
-
-  for (const item of items) {
-    if (!item.password && !item.notes && !item.username) continue;
-
-    const payload = JSON.stringify({
-      website: item.website || item.url || '',
-      username: item.username || '',
-      password: item.password || '',
-      notes: item.notes || '',
-      itemType: item.itemType || 'login',
-      totpSecret: item.totpSecret || '',
-    });
-
-    const { ciphertext, iv } = await encrypt(session.encryptionKey, payload);
-    const domain = item.website ? extractDomain(item.website) : '';
-
-    syncItems.push({
-      websiteDomain: domain || undefined,
-      itemType: item.itemType || 'login',
-      favorite: false,
-      ciphertext,
-      iv,
-      updatedAt: new Date().toISOString(),
-    });
-  }
-
-  if (syncItems.length === 0) {
+  const usable = items.filter((item) => item.password || item.notes || item.username);
+  if (usable.length === 0) {
     return { success: true, importedCount: 0 };
   }
 
-  // Chunk in batches of 100 for network efficiency
-  const CHUNK_SIZE = 100;
-  let totalImported = 0;
-  for (let i = 0; i < syncItems.length; i += CHUNK_SIZE) {
-    const chunk = syncItems.slice(i, i + CHUNK_SIZE);
-    await authenticatedRequest('/vault/sync', {
-      method: 'POST',
-      body: JSON.stringify({ items: chunk }),
-    });
-    totalImported += chunk.length;
-  }
+  await updatePod((pod) => {
+    for (const item of usable) {
+      pod.items.push(makePodItem(crypto.randomUUID(), item));
+    }
+  });
 
-  // Refresh cached vault
-  const vaultResp = await authenticatedRequest('/vault');
-  await cacheVault(vaultResp.items);
-
-  return { success: true, importedCount: totalImported };
+  return { success: true, importedCount: usable.length };
 }
 
 async function handleImportCompleteReopenPopup(message) {

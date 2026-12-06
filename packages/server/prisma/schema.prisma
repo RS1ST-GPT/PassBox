@@ -20,14 +20,30 @@ model User {
   cryptoSalt String      @map("crypto_salt")
   createdAt  DateTime    @default(now()) @map("created_at")
   updatedAt  DateTime    @default(now()) @updatedAt @map("updated_at")
-  vaultItems VaultItem[]
+  vaultPod   VaultPod?
+  vaultItems VaultItem[] // legacy per-item rows, read once for migration then purged
 
   @@map("users")
 }
 
-/// Encrypted credential entries. The ciphertext and IV are opaque blobs —
-/// the server has no way to decrypt them (zero-knowledge).
-/// deletedAt serves as a tombstone for conflict-free distributed synchronization.
+/// The whole vault as ONE encrypted blob per user. The client encrypts the
+/// entire item list with the user's AES key; the server only stores opaque bytes.
+/// `version` is an optimistic-concurrency counter: a write must name the version
+/// it was based on, otherwise the server answers 409 Conflict.
+model VaultPod {
+  id         String   @id @default(uuid()) @db.Uuid
+  userId     String   @unique @map("user_id") @db.Uuid
+  ciphertext String   @db.Text
+  iv         String
+  version    Int      @default(1)
+  updatedAt  DateTime @default(now()) @updatedAt @map("updated_at")
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("vault_pods")
+}
+
+/// LEGACY: per-entry encrypted rows from the previous storage format.
+/// Kept only so existing users can be migrated into a VaultPod on next unlock.
 model VaultItem {
   id            String    @id @default(uuid()) @db.Uuid
   userId        String    @map("user_id") @db.Uuid

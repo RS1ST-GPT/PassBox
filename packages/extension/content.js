@@ -327,12 +327,12 @@
       top: '16px',
       right: '16px',
       width: '320px',
-      backgroundColor: '#1e2238',
-      color: '#ffffff',
-      borderRadius: '10px',
+      backgroundColor: '#fff8e7',
+      color: '#000000',
+      borderRadius: '0',
       padding: '16px',
-      boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.5), 0 10px 10px -5px rgba(0, 0, 0, 0.3)',
-      border: '1px solid rgba(255, 255, 255, 0.15)',
+      boxShadow: '6px 6px 0 #000',
+      border: '2px solid #000',
       zIndex: '2147483647',
       fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
       fontSize: '13px',
@@ -342,21 +342,21 @@
     banner.innerHTML = `
       <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">
         <div style="display: flex; align-items: center; gap: 8px;">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#667eea" stroke-width="2">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2.5">
             <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
             <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
           </svg>
-          <strong style="font-size: 14px; color: #fff;">PassBox</strong>
+          <strong style="font-size: 14px; font-weight: 900; text-transform: uppercase; color: #000;">PassBox</strong>
         </div>
-        <button id="passbox-banner-close" style="background: none; border: none; color: #a0aec0; cursor: pointer; font-size: 16px; padding: 0;">✕</button>
+        <button id="passbox-banner-close" style="background: none; border: none; color: #000; cursor: pointer; font-size: 16px; font-weight: 900; padding: 0;">✕</button>
       </div>
-      <p style="margin: 0 0 12px 0; color: #cbd5e0; font-size: 13px;">Save password for <strong style="color: #fff;">${escapeHtml(domain)}</strong>?</p>
-      <div style="font-size: 12px; color: #a0aec0; margin-bottom: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
-        Account: <span style="color: #e2e8f0;">${escapeHtml(username || 'No username')}</span>
+      <p style="margin: 0 0 12px 0; color: #000; font-size: 13px;">Save password for <strong style="color: #000;">${escapeHtml(domain)}</strong>?</p>
+      <div style="font-size: 12px; color: #1f1f1f; margin-bottom: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
+        Account: <span style="color: #000; font-weight: 700;">${escapeHtml(username || 'No username')}</span>
       </div>
       <div style="display: flex; gap: 8px;">
-        <button id="passbox-banner-save" style="flex: 1; padding: 7px 12px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border: none; border-radius: 6px; font-weight: 600; cursor: pointer; font-size: 12px;">Save</button>
-        <button id="passbox-banner-dismiss" style="padding: 7px 12px; background: rgba(255,255,255,0.08); color: #cbd5e0; border: none; border-radius: 6px; cursor: pointer; font-size: 12px;">Dismiss</button>
+        <button id="passbox-banner-save" style="flex: 1; padding: 7px 12px; background: #ffd23f; color: #000; border: 2px solid #000; border-radius: 0; box-shadow: 3px 3px 0 #000; font-weight: 800; cursor: pointer; font-size: 12px; text-transform: uppercase;">Save</button>
+        <button id="passbox-banner-dismiss" style="padding: 7px 12px; background: #fff; color: #000; border: 2px solid #000; border-radius: 0; box-shadow: 3px 3px 0 #000; font-weight: 700; cursor: pointer; font-size: 12px;">Dismiss</button>
       </div>
     `;
 
